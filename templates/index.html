@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家計簿アプリ - Flask版</title>
+    <style>
+        /* 全体のスタイル設定 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .server-badge {
+            background: #4caf50;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.4em;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        /* 入力フォームのスタイル */
+        .input-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        input, select, textarea {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        /* ボタンのスタイル */
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(127, 140, 141, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        /* 月次集計セクション */
+        .summary-section {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-section h2 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .summary-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4caf50;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .summary-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .summary-item .month {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .summary-item .amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        /* カレンダーセクション */
+        .calendar-section {
+            background: #fff3e0;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .calendar-section h2 {
+            color: #e65100;
+            margin-bottom: 15px;
+        }
+
+        .calendar-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .calendar-controls select {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .calendar-header {
+            background: #ff9800;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+
+        .calendar-day {
+            background: white;
+            padding: 10px;
+            min-height: 100px;
+            border-radius: 5px;
+            border: 1px solid #e0e0e0;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .calendar-day:not(.empty):hover {
+            background: #f0f7ff;
+            border-color: #667eea;
+        }
+
+        .calendar-day.empty {
+            background: #f5f5f5;
+            cursor: default;
+        }
+
+        .calendar-day.today {
+            border: 2px solid #ff9800;
+            background: #fff8e1;
+        }
+
+        .day-number {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .day-expense {
+            font-size: 11px;
+            padding: 2px 5px;
+            margin: 2px 0;
+            background: #ffccbc;
+            border-radius: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .day-total {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #d32f2f;
+        }
+
+        /* データテーブルのスタイル */
+        .table-section {
+            overflow-x: auto;
+        }
+
+        .table-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background: #f5f5f5;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .amount-cell {
+            font-weight: bold;
+            color: #e74c3c;
+            text-align: right;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 18px;
+        }
+
+        /* ローディング表示 */
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 16px;
+        }
+
+        /* レスポンシブデザイン */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 14px;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+
+            .calendar-grid {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 3px;
+            }
+
+            .calendar-day {
+                min-height: 80px;
+                padding: 5px;
+            }
+
+            .day-expense {
+                font-size: 9px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 家計簿アプリ <span class="server-badge">Flask版</span></h1>
+
+        <!-- データ入力セクション -->
+        <div class="input-section">
+            <h2>📝 支出を登録</h2>
+            <form id="expenseForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="date">日付</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="category">項目</label>
+                        <select id="category" required>
+                            <option value="">選択してください</option>
+                            <option value="食費">食費</option>
+                            <option value="交通費">交通費</option>
+                            <option value="光熱費">光熱費</option>
+                            <option value="通信費">通信費</option>
+                            <option value="娯楽費">娯楽費</option>
+                            <option value="医療費">医療費</option>
+                            <option value="その他">その他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="store">購入先</label>
+                        <input type="text" id="store" placeholder="例：〇〇スーパー">
+                    </div>
+                    <div class="form-group">
+                        <label for="amount">金額（円）</label>
+                        <input type="number" id="amount" min="0" step="1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="memo">メモ</label>
+                    <textarea id="memo" placeholder="詳細をメモ（任意）"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-primary" id="submitBtn">登録</button>
+                    <button type="button" class="btn btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display: none;">キャンセル</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 月次集計セクション -->
+        <div class="summary-section">
+            <h2>📊 月ごとの合計金額</h2>
+            <div id="monthlySummary" class="summary-grid"></div>
+        </div>
+
+        <!-- カレンダーセクション -->
+        <div class="calendar-section">
+            <h2>📅 月ごとのカレンダー</h2>
+            <div class="calendar-controls">
+                <select id="calendarYearMonth">
+                    <option value="">月を選択してください</option>
+                </select>
+            </div>
+            <div id="calendarContainer"></div>
+        </div>
+
+        <!-- データ表示セクション -->
+        <div class="table-section">
+            <h2>📋 登録済みデータ</h2>
+            <div id="tableContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===============================
+        // グローバル変数とDOM要素の取得
+        // ===============================
+        const expenseForm = document.getElementById('expenseForm');
+        const dateInput = document.getElementById('date');
+        const categoryInput = document.getElementById('category');
+        const amountInput = document.getElementById('amount');
+        const storeInput = document.getElementById('store');
+        const memoInput = document.getElementById('memo');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const tableContainer = document.getElementById('tableContainer');
+        const monthlySummaryDiv = document.getElementById('monthlySummary');
+        const calendarYearMonthSelect = document.getElementById('calendarYearMonth');
+        const calendarContainer = document.getElementById('calendarContainer');
+
+        // 支出データを保持する配列
+        let expenses = [];
+        
+        // 編集モード用の変数
+        let editingExpenseId = null;
+
+        // ===============================
+        // 初期化処理
+        // ===============================
+        // ページ読み込み時に今日の日付を設定
+        dateInput.valueAsDate = new Date();
+
+        // ページ読み込み時にデータを取得
+        loadExpenses();
+
+        // カレンダー月変更イベント
+        calendarYearMonthSelect.addEventListener('change', function() {
+            if (this.value) {
+                displayCalendar(this.value);
+            }
+        });
+
+        // ===============================
+        // APIからデータを読み込み
+        // ===============================
+        async function loadExpenses() {
+            try {
+                tableContainer.innerHTML = '<div class="loading">データを読み込み中...</div>';
+                
+                const response = await fetch('/api/expenses');
+                if (!response.ok) {
+                    throw new Error('データの取得に失敗しました');
+                }
+                
+                expenses = await response.json();
+                displayExpenses();
+                displayMonthlySummary();
+                updateCalendarMonthOptions();
+            } catch (error) {
+                console.error('Error:', error);
+                tableContainer.innerHTML = '<div class="no-data">データの読み込みに失敗しました</div>';
+            }
+        }
+
+        // ===============================
+        // フォーム送信イベント
+        // ===============================
+        expenseForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // ボタンを無効化（二重送信防止）
+            submitBtn.disabled = true;
+            const isEditing = editingExpenseId !== null;
+            submitBtn.textContent = isEditing ? '更新中...' : '登録中...';
+
+            // 支出データを作成
+            const expenseData = {
+                date: dateInput.value,
+                category: categoryInput.value,
+                amount: parseInt(amountInput.value),
+                store: storeInput.value,
+                memo: memoInput.value
+            };
+
+            try {
+                let response;
+                if (isEditing) {
+                    // 更新の場合
+                    response = await fetch(`/api/expenses/${editingExpenseId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(expenseData)
+                    });
+                } else {
+                    // 新規登録の場合
+                    response = await fetch('/api/expenses', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(expenseData)
+                    });
+                }
+
+                if (!response.ok) {
+                    throw new Error(isEditing ? '更新に失敗しました' : '登録に失敗しました');
+                }
+
+                // データを再読み込み
+                await loadExpenses();
+
+                // フォームをリセット
+                cancelEdit();
+
+                // 完了メッセージ
+                alert(isEditing ? '支出を更新しました！' : '支出を登録しました！');
+            } catch (error) {
+                console.error('Error:', error);
+                alert(isEditing ? '更新に失敗しました。もう一度お試しください。' : '登録に失敗しました。もう一度お試しください。');
+            } finally {
+                // ボタンを有効化
+                submitBtn.disabled = false;
+                submitBtn.textContent = isEditing ? '更新' : '登録';
+            }
+        });
+
+        // ===============================
+        // データ表示（テーブル）
+        // ===============================
+        function displayExpenses() {
+            // データが空の場合
+            if (expenses.length === 0) {
+                tableContainer.innerHTML = '<div class="no-data">まだデータがありません。支出を登録してください。</div>';
+                return;
+            }
+
+            // 日付の降順（新しい順）でソート
+            const sortedExpenses = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            // テーブルHTML生成
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日付</th>
+                            <th>項目</th>
+                            <th>購入先</th>
+                            <th>金額</th>
+                            <th>メモ</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            sortedExpenses.forEach(expense => {
+                tableHTML += `
+                    <tr>
+                        <td style="cursor: pointer; color: #667eea; text-decoration: underline;" onclick="editExpense(${expense.id})">${expense.date}</td>
+                        <td>${expense.category}</td>
+                        <td>${expense.store || '-'}</td>
+                        <td class="amount-cell">¥${expense.amount.toLocaleString()}</td>
+                        <td>${expense.memo || '-'}</td>
+                        <td>
+                            <button class="btn btn-danger" onclick="deleteExpense(${expense.id})">削除</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+
+            tableContainer.innerHTML = tableHTML;
+        }
+
+        // ===============================
+        // データ編集
+        // ===============================
+        function editExpense(id) {
+            // 編集する支出データを検索
+            const expense = expenses.find(exp => exp.id === id);
+            if (!expense) {
+                alert('データが見つかりません');
+                return;
+            }
+
+            // フォームにデータを設定
+            dateInput.value = expense.date;
+            categoryInput.value = expense.category;
+            amountInput.value = expense.amount;
+            storeInput.value = expense.store || '';
+            memoInput.value = expense.memo || '';
+
+            // 編集モードに設定
+            editingExpenseId = id;
+            submitBtn.textContent = '更新';
+            cancelBtn.style.display = 'inline-block';
+
+            // フォームまでスクロール
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ===============================
+        // 編集キャンセル
+        // ===============================
+        function cancelEdit() {
+            editingExpenseId = null;
+            expenseForm.reset();
+            dateInput.valueAsDate = new Date();
+            submitBtn.textContent = '登録';
+            cancelBtn.style.display = 'none';
+        }
+
+        // ===============================
+        // データ削除
+        // ===============================
+        async function deleteExpense(id) {
+            if (!confirm('本当に削除しますか？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/expenses/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('削除に失敗しました');
+                }
+
+                // データを再読み込み
+                await loadExpenses();
+            } catch (error) {
+                console.error('Error:', error);
+                alert('削除に失敗しました。もう一度お試しください。');
+            }
+        }
+
+        // ===============================
+        // 月次集計の表示
+        // ===============================
+        function displayMonthlySummary() {
+            // 月ごとの合計を計算
+            const monthlyTotals = {};
+
+            expenses.forEach(expense => {
+                // 日付から年月を取得（例：2025-10）
+                const yearMonth = expense.date.substring(0, 7);
+
+                if (!monthlyTotals[yearMonth]) {
+                    monthlyTotals[yearMonth] = 0;
+                }
+
+                monthlyTotals[yearMonth] += expense.amount;
+            });
+
+            // 当月と前月を取得
+            const now = new Date();
+            const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            
+            const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const lastMonth = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`;
+
+            // 表示する月のリスト（当月、前月）
+            const displayMonths = [currentMonth, lastMonth];
+
+            // HTML生成
+            let summaryHTML = '';
+            displayMonths.forEach(month => {
+                // 日付フォーマット変換（2025-10 → 2025年10月）
+                const [year, monthNum] = month.split('-');
+                const formattedMonth = `${year}年${parseInt(monthNum)}月`;
+                const total = monthlyTotals[month] || 0;
+
+                summaryHTML += `
+                    <div class="summary-item" onclick="selectCalendarMonth('${month}')">
+                        <div class="month">${formattedMonth}</div>
+                        <div class="amount">¥${total.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+
+            monthlySummaryDiv.innerHTML = summaryHTML;
+        }
+
+        // ===============================
+        // カレンダー月選択肢の更新
+        // ===============================
+        function updateCalendarMonthOptions() {
+            // 過去12ヶ月分の年月を生成
+            const months = [];
+            const now = new Date();
+            for (let i = 0; i < 12; i++) {
+                const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const yearMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                months.push(yearMonth);
+            }
+
+            // オプション生成
+            let optionsHTML = '<option value="">月を選択してください</option>';
+            months.forEach(month => {
+                const [year, monthNum] = month.split('-');
+                const formattedMonth = `${year}年${parseInt(monthNum)}月`;
+                optionsHTML += `<option value="${month}">${formattedMonth}</option>`;
+            });
+
+            calendarYearMonthSelect.innerHTML = optionsHTML;
+
+            // 最新の月を自動選択
+            if (months.length > 0) {
+                calendarYearMonthSelect.value = months[0];
+                displayCalendar(months[0]);
+            }
+        }
+
+        // ===============================
+        // 月選択（月次集計からクリック）
+        // ===============================
+        function selectCalendarMonth(yearMonth) {
+            calendarYearMonthSelect.value = yearMonth;
+            displayCalendar(yearMonth);
+            // カレンダーまでスクロール
+            document.querySelector('.calendar-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ===============================
+        // カレンダーの日付クリック
+        // ===============================
+        function selectCalendarDay(dateStr) {
+            // その日付の支出データを取得
+            const dayExpenses = expenses.filter(exp => exp.date === dateStr);
+            
+            if (dayExpenses.length > 0) {
+                // データがある場合：最初のデータを編集
+                editExpense(dayExpenses[0].id);
+            } else {
+                // データがない場合：その日付で新規登録フォームを初期化
+                cancelEdit(); // 編集モードをリセット
+                dateInput.value = dateStr;
+                categoryInput.value = '';
+                storeInput.value = '';
+                amountInput.value = '';
+                memoInput.value = '';
+                
+                // フォームまでスクロール
+                document.querySelector('.input-section').scrollIntoView({ behavior: 'smooth' });
+                
+                // カテゴリにフォーカス
+                categoryInput.focus();
+            }
+        }
+
+        // ===============================
+        // カレンダー表示
+        // ===============================
+        function displayCalendar(yearMonth) {
+            const [year, month] = yearMonth.split('-').map(Number);
+            
+            // その月の最初の日と最後の日を取得
+            const firstDay = new Date(year, month - 1, 1);
+            const lastDay = new Date(year, month, 0);
+            
+            // 曜日（0=日曜日）
+            const startDayOfWeek = firstDay.getDay();
+            const daysInMonth = lastDay.getDate();
+
+            // 今日の日付
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            // その月の支出をフィルタ
+            const monthExpenses = expenses.filter(exp => exp.date.startsWith(yearMonth));
+
+            // 日付ごとの支出を集計
+            const expensesByDay = {};
+            monthExpenses.forEach(exp => {
+                const day = parseInt(exp.date.split('-')[2]);
+                if (!expensesByDay[day]) {
+                    expensesByDay[day] = [];
+                }
+                expensesByDay[day].push(exp);
+            });
+
+            // カレンダーHTML生成
+            let calendarHTML = '<div class="calendar-grid">';
+            
+            // 曜日ヘッダー
+            const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+            weekdays.forEach(day => {
+                calendarHTML += `<div class="calendar-header">${day}</div>`;
+            });
+
+            // 空白セル（月の最初の日まで）
+            for (let i = 0; i < startDayOfWeek; i++) {
+                calendarHTML += '<div class="calendar-day empty"></div>';
+            }
+
+            // 日付セル
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = dateStr === todayStr;
+                const dayExpenses = expensesByDay[day] || [];
+                
+                // 日の合計金額
+                const dayTotal = dayExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+
+                calendarHTML += `<div class="calendar-day ${isToday ? 'today' : ''}" onclick="selectCalendarDay('${dateStr}')" title="クリックして支出を${dayExpenses.length > 0 ? '編集' : '登録'}">`;
+                calendarHTML += `<div class="day-number">${day}</div>`;
+                
+                // 支出表示（最大3件）
+                dayExpenses.slice(0, 3).forEach(exp => {
+                    calendarHTML += `<div class="day-expense" title="${exp.category} - ${exp.store || ''} - ¥${exp.amount.toLocaleString()}">${exp.category} ¥${exp.amount.toLocaleString()}</div>`;
+                });
+                
+                if (dayExpenses.length > 3) {
+                    calendarHTML += `<div class="day-expense">他${dayExpenses.length - 3}件</div>`;
+                }
+
+                if (dayTotal > 0) {
+                    calendarHTML += `<div class="day-total">¥${dayTotal.toLocaleString()}</div>`;
+                }
+
+                calendarHTML += '</div>';
+            }
+
+            calendarHTML += '</div>';
+            calendarContainer.innerHTML = calendarHTML;
+        }
+    </script>
+</body>
+</html>
